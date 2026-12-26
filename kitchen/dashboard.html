@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café88 | Kitchen</title>
+<link rel="stylesheet" href="/kitchen/dashboard.css">
+<script src="/kitchen/dashboard.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">88</span><div><strong>Café88</strong><span>Kitchen display</span></div></div>
+  <div class="top-actions" id="top-actions" hidden><span id="connection" class="connection" role="status">Connecting</span><button id="refresh" class="quiet" type="button">Refresh</button><button id="logout" class="quiet" type="button">Sign out</button></div>
+</header>
+<main>
+  <section id="login" class="login-wrap" hidden>
+    <div class="login-card">
+      <span class="eyebrow">STAFF ACCESS</span>
+      <h1>Welcome to the kitchen.</h1>
+      <p>Sign in to manage Café88 orders.</p>
+      <form id="login-form">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" value="kitchen" required maxlength="100">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="512">
+        <button id="login-button" class="primary" type="submit">Sign in</button>
+      </form>
+    </div>
+  </section>
+  <div id="loading" class="initial" role="status">Checking staff session…</div>
+  <section id="board" hidden>
+    <div class="intro"><div><span class="eyebrow">SERVICE</span><h1>Order board</h1><p>Manage orders from confirmation to service.</p></div><div class="sync"><span>Last updated</span><strong id="last-sync">—</strong></div></div>
+    <div class="metrics" aria-label="Order counts">
+      <div class="metric"><span>Active orders</span><strong id="count-total">—</strong></div>
+      <div class="metric new"><span>New</span><strong id="count-new">—</strong></div>
+      <div class="metric preparing"><span>Preparing</span><strong id="count-preparing">—</strong></div>
+      <div class="metric ready"><span>Ready</span><strong id="count-ready">—</strong></div>
+    </div>
+    <div class="columns">
+      <section class="lane new" aria-label="New orders"><div class="lane-header"><h2><span class="dot"></span>New</h2><span class="lane-count" id="lane-count-new">—</span></div><div id="lane-new" class="tickets"><p class="empty">Waiting for orders…</p></div></section>
+      <section class="lane preparing" aria-label="Preparing orders"><div class="lane-header"><h2><span class="dot"></span>Preparing</h2><span class="lane-count" id="lane-count-preparing">—</span></div><div id="lane-preparing" class="tickets"><p class="empty">Waiting for orders…</p></div></section>
+      <section class="lane ready" aria-label="Ready orders"><div class="lane-header"><h2><span class="dot"></span>Ready</h2><span class="lane-count" id="lane-count-ready">—</span></div><div id="lane-ready" class="tickets"><p class="empty">Waiting for orders…</p></div></section>
+    </div>
+  </section>
+  <div id="notice" role="status" aria-live="polite" class="notice" hidden></div>
+</main>
+</body>
+</html>

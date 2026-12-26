@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "restaurant": {
+    "id": "cafe88",
+    "name": "Café88 Demo",
+    "language": "en-IN"
+  },
+  "theme": {
+    "id": "demo",
+    "primary_color": "#385940",
+    "secondary_color": "#8a573d",
+    "background_color": "#faf6ee",
+    "text_color": "#242823"
+  },
+  "billing": {
+    "currency": "INR",
+    "tax_percent": 0,
+    "service_charge_percent": 0
+  },
+  "features": {}
+}

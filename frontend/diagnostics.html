@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Dining - System Diagnostics</title>
+<style>
+body {
+  background: #101714;
+  color: #edf5ef;
+  font-family: system-ui, sans-serif;
+  padding: 24px;
+  max-width: 850px;
+  margin: auto;
+}
+h1 { color: #a7d8b4; }
+pre {
+  background: #1b2820;
+  padding: 22px;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<h1>Universal Smart Dining</h1>
+<p>Browser Integration Diagnostics v1.0</p>
+<pre id="output">Running verification...</pre>
+
+<script type="module">
+
+const output = document.getElementById("output");
+
+try {
+
+  const { createAPIClient } =
+    await import("/core/api.js");
+
+  const { createConfigManager } =
+    await import("/core/config.js");
+
+  const { createMenuManager } =
+    await import("/core/menu.js");
+
+  const { createCartManager } =
+    await import("/core/cart.js");
+
+  const { createRecoveryManager } =
+    await import("/core/recovery.js");
+
+  const { createCheckoutManager } =
+    await import("/core/checkout.js");
+
+  const api = createAPIClient({
+    baseURL: "/api"
+  });
+
+  const config = createConfigManager(api);
+  const menu = createMenuManager(api);
+
+  await config.load();
+  await menu.load();
+
+  const cart = createCartManager(menu, config);
+
+  const memory = new Map();
+
+  const recovery = createRecoveryManager({
+    restaurantId: config.getRestaurant().id,
+    tableId: "T03",
+    storage: {
+      getItem: key => memory.get(key) ?? null,
+      setItem: (key, value) =>
+        memory.set(key, String(value)),
+      removeItem: key => memory.delete(key)
+    }
+  });
+
+  const checkout = createCheckoutManager({
+    api: {
+      placeOrder() {
+        throw new Error("Test order blocked");
+      }
+    },
+    cart,
+    config,
+    recovery,
+    saveConfirmation: async () => false
+  });
+
+  cart.addItem("C88005", 2);
+  cart.addItem("C88007", 1);
+
+  const summary = cart.getSummary();
+
+  const checks = {
+    "Secure browser context": window.isSecureContext,
+    "All six modules imported": true,
+    "Configuration loaded": config.isLoaded(),
+    "Restaurant correct":
+      config.getRestaurant().id === "cafe88",
+    "Theme correct":
+      config.getTheme().id === "oat-matcha",
+    "Menu loaded": menu.isLoaded(),
+    "48 products": menu.getItems().length === 48,
+    "8 categories": menu.getCategories().length === 8,
+    "Cart quantity correct": summary.total_quantity === 3,
+    "Cart subtotal correct": summary.subtotal === 537,
+    "Cart total correct": summary.total === 537,
+    "Recovery initialized": !recovery.hasPending(),
+    "Checkout initialized": checkout.canCheckout(),
+    "Secure UUID available":
+      typeof crypto.randomUUID === "function",
+    "Secure random generator available":
+      typeof crypto.getRandomValues === "function"
+  };
+
+  const lines = Object.entries(checks).map(
+    ([name, passed]) =>
+      (passed ? "PASS" : "FAIL") + " - " + name
+  );
+
+  const total = Object.keys(checks).length;
+  const passed = Object.values(checks).filter(Boolean).length;
+
+  output.textContent = [
+    "Restaurant: " + config.getRestaurant().name,
+    "Theme: " + config.getTheme().id,
+    "Cart total: " + config.formatCurrency(summary.total),
+    "",
+    ...lines,
+    "",
+    "Checks passed: " + passed + "/" + total,
+    "Browser integration passed: " + (passed === total)
+  ].join("\n");
+
+  output.style.color =
+    passed === total ? "#86efac" : "#fca5a5";
+
+} catch (error) {
+
+  output.textContent = "Test failed: " + error.message;
+  output.style.color = "#fca5a5";
+
+}
+
+</script>
+
+<h2>Universal Frontend Adapter</h2>
+<pre id="adapter-output">Running adapter verification...</pre>
+
+<script type="module">
+
+const output = document.getElementById("adapter-output");
+
+try {
+
+  const { createFrontendAdapter } =
+    await import("/frontend/adapter.js");
+
+  const adapter = await createFrontendAdapter();
+
+  const checks = {};
+  const state = adapter.getState();
+
+  checks["Adapter initialized"] =
+    state.ready === true;
+
+  checks["Restaurant identity correct"] =
+    adapter.getRestaurant().id === "cafe88";
+
+  checks["Theme correct"] =
+    adapter.getTheme().id === "oat-matcha";
+
+  checks["48 live products"] =
+    adapter.getItems().length === 48;
+
+  checks["8 live categories"] =
+    adapter.getCategories().length === 8;
+
+  checks["Product lookup correct"] =
+    adapter.getItem("C88005")?.price === 189;
+
+  checks["Unknown product handled"] =
+    adapter.getItem("UNKNOWN") === null;
+
+  const coffee = adapter.getVisibleItems({
+    category: "Hot Coffee"
+  });
+
+  checks["Category filtering correct"] =
+    coffee.length > 0 &&
+    coffee.every(i => i.category === "Hot Coffee");
+
+  checks["Product search correct"] =
+    adapter.getVisibleItems({
+      query: "CAPPUCCINO"
+    }).some(i => i.item_id === "C88005");
+
+  checks["Unknown search handled"] =
+    adapter.getVisibleItems({
+      query: "NONEXISTENTPRODUCT123"
+    }).length === 0;
+
+  checks["Initial cart empty"] =
+    adapter.getCartItems().length === 0;
+
+  let notifications = 0;
+
+  const unsubscribe = adapter.subscribe(() => {
+    notifications++;
+  });
+
+  checks["Initial subscription notification"] =
+    notifications === 1;
+
+  adapter.addItem("C88005", 2);
+
+  checks["Add to cart correct"] =
+    adapter.getQuantity("C88005") === 2;
+
+  checks["Cart subtotal correct"] =
+    adapter.getCartSummary().subtotal === 378;
+
+  checks["Cart subscriber notified"] =
+    notifications === 2;
+
+  adapter.addItem("C88007", 1);
+
+  checks["Combined cart total correct"] =
+    adapter.getCartSummary().total === 537;
+
+  checks["Combined quantity correct"] =
+    adapter.getCartSummary().total_quantity === 3;
+
+  adapter.setQuantity("C88005", 3);
+
+  checks["Quantity update correct"] =
+    adapter.getQuantity("C88005") === 3;
+
+  checks["Updated total correct"] =
+    adapter.getCartSummary().total === 726;
+
+  adapter.removeItem("C88007");
+
+  checks["Product removal correct"] =
+    adapter.getQuantity("C88007") === 0;
+
+  checks["Updated subtotal after removal"] =
+    adapter.getCartSummary().subtotal === 567;
+
+  checks["Currency formatting correct"] =
+    adapter.formatCurrency(189).includes("189.00");
+
+  checks["Ordering feature recognized"] =
+    adapter.isFeatureEnabled("ordering") === true;
+
+  checks["Tracking feature disabled"] =
+    adapter.isFeatureEnabled("order_tracking") === false;
+
+  checks["Live order submission blocked"] =
+    adapter.canSubmitOrder() === false;
+
+  const copiedState = adapter.getState();
+
+  copiedState.restaurant.name = "MODIFIED";
+
+  checks["Adapter state protected"] =
+    adapter.getRestaurant().name === "Cafe 88";
+
+  const previousNotifications = notifications;
+
+  unsubscribe();
+
+  adapter.clearCart();
+
+  checks["Cart cleared"] =
+    adapter.getCartItems().length === 0;
+
+  checks["Cleared cart total correct"] =
+    adapter.getCartSummary().total === 0;
+
+  checks["Unsubscribe works"] =
+    notifications === previousNotifications;
+
+  await adapter.refreshMenu();
+
+  checks["Live menu refresh successful"] =
+    adapter.getItems().length === 48;
+
+  const lines = Object.entries(checks).map(
+    ([name, passed]) =>
+      (passed ? "PASS" : "FAIL") + " - " + name
+  );
+
+  const total = Object.keys(checks).length;
+
+  const passed =
+    Object.values(checks).filter(Boolean).length;
+
+  output.textContent = [
+    "Restaurant: " + adapter.getRestaurant().name,
+    "Adapter: Universal v1.0",
+    "",
+    ...lines,
+    "",
+    "Checks passed: " + passed + "/" + total,
+    "Frontend adapter test passed: " + (passed === total)
+  ].join("\n");
+
+  output.style.color =
+    passed === total ? "#86efac" : "#fca5a5";
+
+} catch (error) {
+
+  output.textContent = "Test failed: " + error.message;
+  output.style.color = "#fca5a5";
+
+}
+
+</script>
+
+</body>
+</html>

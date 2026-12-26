@@ -1,0 +1,16 @@
+{
+  "success": true,
+  "restaurant_id": "cafe88",
+  "orders": [
+    {
+      "order_id": "C88-20261226-DEMO0001",
+      "table": "T01",
+      "items_text": "1 × Iced Latte",
+      "note": "",
+      "status": "New",
+      "created_at": "2026-12-26T11:00:00Z",
+      "updated_at": "2026-12-26T11:00:00Z",
+      "estimated_ready_at": "2026-12-26T11:05:00Z"
+    }
+  ]
+}

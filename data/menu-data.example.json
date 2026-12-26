@@ -1,0 +1,23 @@
+{
+  "success": true,
+  "menu": [
+    {
+      "item_id": "DEMO01",
+      "item": "Iced Latte",
+      "category": "Drinks",
+      "price": 160,
+      "prep_mins": 5,
+      "sold_out": false,
+      "allergens": "Milk"
+    },
+    {
+      "item_id": "DEMO02",
+      "item": "Grilled Sandwich",
+      "category": "Food",
+      "price": 210,
+      "prep_mins": 12,
+      "sold_out": true,
+      "allergens": "Wheat, milk"
+    }
+  ]
+}
